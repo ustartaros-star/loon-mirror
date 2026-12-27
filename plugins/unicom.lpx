@@ -1,0 +1,32 @@
+#!name=中国联通 · 净化与签到
+#!desc=中国联通 App 去广告净化 + 每日多账号自动签到（由 Surge 模块转换，源：Tag36/Surge）。开关在 App 内「我的 → 我的订单旁 → 净化设置」修改。签到需先打开联通 App 触发抓包保存账号，之后每天 8:15 自动签到。
+#!author=Tag36
+#!tag=中国联通,去广告,签到
+
+[Argument]
+EnableSign = switch, true, tag=启用每日签到
+SignCapture = switch, true, tag=签到抓包开关, desc=抓完所有账号后可关闭
+HideNearbyTab = switch, true, tag=隐藏首页附近闪送
+HideHomeTabs = switch, true, tag=隐藏首页购物频道栏
+HideHomeFeed = switch, true, tag=隐藏首页推荐流
+HideReminder = switch, false, tag=隐藏首页服务提醒, desc=默认保留流量余量提醒
+HideMyDevice = switch, true, tag=隐藏我的设备卡片
+HideMyPoints = switch, true, tag=隐藏到期积分卡片
+HideMyWallet = switch, true, tag=隐藏我的钱包卡片
+HideMyGrid = switch, true, tag=隐藏我的页推广图标
+
+[Rule]
+DOMAIN,smartad.10010.com,REJECT
+DOMAIN,playback.newbuy.chinaunicom.cn,REJECT
+
+[Rewrite]
+request if ${url} ~= /^https:\/\/img\.client\.10010\.com\/homepopup\/index\.html/ then reject
+
+[Script]
+http-response ^https://(img\.client\.10010\.com/(homejingxuan12|myinfo12)/index\.html(\?|$)|m\.client\.10010\.com/(mobileService/customer/(accountListData|getclientconfig)\.htm(\?|$)|mobileService/activity/homePopUpActivityNew\.htm(\?|$)|clientIndex/api/v1/index/(queryIndexCfig|queryIndexExclusiveOffers|queryOMO|queryIndexWaterfall)/|clientIndex/homefusion/fuInter(\?|$)|clientIndex/v1/api/(navHome|query517Active|serviceReminder)(\?|$)|mobileserviceNine/api/v1/(index/queryCfig|homeService/getServiceHomeMarketingBits)(\?|$)|mobileserviceimportant/customer/querySmartServicekhd\.htm(\?|$)|getDataFromService\?.*methodType=topAdGet|search_service/search/searchScrollWord(\?|$)|clientMyPage/v1/api/(getMyUnicomDate|newUserInfo|precisionKeyAndActivity|myPoints|aggregateFloorConfig|getDeviceInfo|myColorfulRingtone|myRecommend|copywritingAdvertisement|myWallet)(\?|$))|activity\.10010\.com/activityRecharge2026/pop/queryPopInfo(\?|$)) script-path=https://raw.githubusercontent.com/ustartaros-star/loon-mirror/main/scripts/unicom-ad-clean.js, requires-body=true, timeout=30, tag=联通去广告净化, argument=[{EnableSign},{SignCapture},{HideNearbyTab},{HideHomeTabs},{HideHomeFeed},{HideReminder},{HideMyDevice},{HideMyPoints},{HideMyWallet},{HideMyGrid}]
+http-request ^https://img\.client\.10010\.com/unicompure/(save|reset|clear_sign)(\?|$) script-path=https://raw.githubusercontent.com/ustartaros-star/loon-mirror/main/scripts/unicom-ad-clean.js, requires-body=true, timeout=10, tag=联通净化设置页, argument=[{EnableSign},{SignCapture},{HideNearbyTab},{HideHomeTabs},{HideHomeFeed},{HideReminder},{HideMyDevice},{HideMyPoints},{HideMyWallet},{HideMyGrid}]
+http-request ^https://(loginxx\.10010\.com/mobileService/onLine\.htm|act\.10010\.com/SigninApp/convert/getTelephone|activity\.10010\.com/sixPalaceGridTurntableLottery/signin/(getIntegral|getContinuous))(\?|$) script-path=https://raw.githubusercontent.com/ustartaros-star/loon-mirror/main/scripts/unicom_sign.js, requires-body=true, timeout=15, tag=联通签到抓包, argument=[{EnableSign},{SignCapture}]
+cron "15 8 * * *" script-path=https://raw.githubusercontent.com/ustartaros-star/loon-mirror/main/scripts/unicom_sign.js, timeout=120, tag=联通每日签到, argument=[{EnableSign},{SignCapture}]
+
+[MITM]
+hostname = m.client.10010.com, img.client.10010.com, activity.10010.com, act.10010.com, loginxx.10010.com
